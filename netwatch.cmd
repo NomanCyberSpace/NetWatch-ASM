@@ -14,10 +14,12 @@ for /f "delims=" %%v in ('zig.exe version 2^>nul') do if "%%v"=="%VERSION%" goto
 echo [setup] Getting Zig %VERSION% from ziglang.org for this project only... 1>&2
 if not exist ".tools" mkdir ".tools"
 if not exist ".tools" goto failed
-curl.exe --proto "=https" --proto-redir "=https" --fail --location --retry 2 --silent --show-error "%URL%" --output ".tools\zig.zip"
+curl.exe --proto "=https" --proto-redir "=https" --fail --location --retry 2 --progress-bar --show-error --connect-timeout 20 "%URL%" --output ".tools\zig.zip"
 if errorlevel 1 goto failed
+echo [setup] Verifying compiler archive... 1>&2
 powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; if ((Get-FileHash -LiteralPath '.tools\zig.zip' -Algorithm SHA256).Hash -ne $env:NW_SHA) { exit 1 }"
 if errorlevel 1 goto hasherror
+echo [setup] Extracting Zig into .tools... 1>&2
 tar.exe -xf ".tools\zig.zip" -C ".tools"
 if errorlevel 1 goto failed
 del /q ".tools\zig.zip"
@@ -31,6 +33,7 @@ if not exist "build" mkdir "build"
 if not exist "build" goto failed
 rem Compile the source on every invocation. Zig reuses cached compiler work.
 rem Keep compiler messages off stdout so JSON redirection remains valid.
+echo [build] Assembling NetWatch-ASM 3.0... 1>&2
 "%ZIG%" cc -target x86_64-windows-gnu -nostdlib -Wl,--entry,start -Wl,--subsystem,console -s -x assembler NetWatch.asm -lkernel32 -luser32 -lgdi32 -liphlpapi -lcomdlg32 -lshell32 -o build\NetWatch.exe 1>&2
 if errorlevel 1 goto failed
 if /i "%~1"=="build" goto built

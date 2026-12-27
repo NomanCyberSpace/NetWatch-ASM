@@ -20,8 +20,15 @@ GW='10.1.2.1'
 BASE='02aabbccdd01'
 OTHER='02456789ab12'
 class Win:
-    def __init__(self, screen=(1366,728), args=(), expected=0, err=0, empty=False):
+    def __init__(self, screen=(1366,728), args=(), expected=0, err=0, empty=False, dpi=96):
         self.screen=screen
+        self.dpi=dpi
+        self.bitmaps=[]
+        self.blits=[]
+        self.aware=False
+        self.created_fonts=0
+        self.no_buffer=False
+        self.reject_blit=False
         self.arp=[arp(GW,BASE),arp('10.1.2.15','02aabbccdd02')]
         self.routes=[route(GW)]
         self.arp_err=self.route_err=0
@@ -97,9 +104,35 @@ class Win:
         elif name=='RegisterClassExA':
             self.proc=self.u64(a+8)
             assert self.string(self.u64(a+64))=='NetWatchASMWindow'
+        elif name=='SetProcessDpiAwarenessContext':
+            assert a==(1<<64)-4
+            self.aware=True
+        elif name=='GetDpiForSystem':
+            assert self.aware
+            ret=self.dpi
+        elif name=='AdjustWindowRectExForDpi':
+            assert arg(5)==self.dpi
+            self.frame=(round(self.dpi*16/96),round(self.dpi*39/96))
+            self.put(a,struct.pack('<iiii',0,0,*self.frame))
+        elif name=='GetClientRect':
+            self.put(b,struct.pack('<iiii',0,0,self.width,self.height))
+        elif name=='CreateCompatibleBitmap':
+            assert (b,c)==(self.width,self.height)
+            self.bitmaps.append((b,c))
+            ret=0 if self.no_buffer else 123
+        elif name=='BitBlt':
+            assert (b,c,d,arg(5),arg(7),arg(8),arg(9))==(0,0,self.width,self.height,0,0,0xCC0020)
+            self.blits.append((d,arg(5)))
+            ret=int(not self.reject_blit)
+        elif name in ('StretchBlt','SetStretchBltMode'):
+            raise AssertionError('unexpected bitmap scaling')
+        elif name=='SetWindowPos':
+            self.suggested=(c&0xffffffff,d&0xffffffff,arg(5),arg(6))
+            assert arg(7)==0x14
         elif name=='SystemParametersInfoA': self.put(c,struct.pack('<4i',0,0,*self.screen))
         elif name=='CreateWindowExA':
-            self.width,self.height=arg(7),arg(8)
+            self.width,self.height=arg(7)-self.frame[0],arg(8)-self.frame[1]
+            assert arg(7)<=self.screen[0] and arg(8)<=self.screen[1]
             assert self.width<=self.screen[0] and self.height<=self.screen[1]
         elif name=='SetTimer': assert c==2000
         elif name=='GetLocalTime': self.put(a,struct.pack('<8H',2026,12,3,23,14,7,9,8))
@@ -121,8 +154,11 @@ class Win:
             self.put(a,out+b'\0')
             ret=len(out)
         elif name=='CreateFontA':
-            ret=1000+len(self.fonts)
+            self.created_fonts+=1
+            ret=1000+self.created_fonts
             self.fonts[ret]=[(-a)&0xffffffff,arg(5),self.string(arg(14))]
+        elif name=='DeleteObject' and a in self.fonts:
+            del self.fonts[a]
         elif name=='SelectObject' and b in self.fonts: self.font=self.fonts[b]
         elif name=='SetDCBrushColor': self.brush=b
         elif name=='SetTextColor': self.ink=b
@@ -350,3 +386,62 @@ assert j['mode']=='Demo' and j['flagged']==2 and j['neighbors'][0]['shared']==1
 assert j['neighbors'][0]['observed']==j['neighbors'][1]['observed']
 assert j['local_time']=='2026-12-23T14:07:09'
 print('PASS   Evidence inspector, command parsing, terminal watch, exit codes and JSON')
+
+for dpi in (96,120,144,168,192,240):
+    w=Win(screen=(3840,2112),dpi=dpi)
+    assert (w.width,w.height)==(1040*dpi//96,640*dpi//96)
+    assert 'Dark mode' in w.draw('light-'+str(dpi))
+    assert w.bitmaps==w.blits==[(w.width,w.height)]
+    assert len(w.fonts)==7
+    text=[v for v in w.trace if v[0]=='text' and v[6]==GW][0]
+    assert text[7][0]==int(17*dpi/96+.5)
+    assert text[1]==round(48*dpi/96)
+    w.click(612,33)
+    assert 'Light mode' in w.draw()
+    w.key('T')
+    w.click(890,30)
+    w.click(931,597)
+    w.key(32)
+    assert 'Shared MAC' in w.draw('day-demo-'+str(dpi))
+    w.click(612,33)
+    assert 'Light mode' in w.draw('dark-demo-'+str(dpi))
+    w.click(343,310)
+    assert 'Gateway changed' in w.dialogs[-1]
+    assert len(w.fonts)==7 and w.created_fonts==7
+    w.msg(2)
+    assert len(w.fonts)==0
+print('PASS   DPI 100%, 125%, 150%, 175%, 200%, 250%, font heights, themes, row selection and cleanup')
+
+w=Win((1920,1008),dpi=144)
+w.draw()
+w.msg(5,1,0)
+w.click(900,34)
+assert '6' in w.draw()
+for width,height in [(1366,680),(1600,900),(1920,1008),(1040,640),(853,544),(3000,1730)]:
+    w.width,w.height=width,height
+    w.msg(5,0,width+(height<<16))
+    w.draw()
+    assert len(w.fonts)==7
+    assert w.blits[-1]==(width,height)
+    for item in w.trace:
+        _,x,y,x2,y2=item[:5]
+        assert 0<=x<x2<=width and 0<=y<y2<=height,item
+    w.click(80,242)
+    w.click(490,312)
+    assert '192.0.2.1' in w.dialogs[-1]
+w.put(0xa12300,struct.pack('<4i',-1800,30,-240,990))
+w.msg(0x2e0,144+(144<<16),0xa12300)
+assert w.suggested==((-1800)&0xffffffff,30,1560,960)
+w.width,w.height=1560,960
+w.msg(5,0,1560+(960<<16))
+w.draw()
+assert w.blits[-1]==(1560,960)
+w.msg(0x200,0,600+(470<<16))
+assert 'Matches' in w.draw()
+w.msg(0x2a3)
+w.no_buffer=True
+assert 'Matches' in w.draw()
+w.no_buffer=False
+w.reject_blit=True
+assert 'Matches' in w.draw()
+print('PASS   Resize, minimize, monitor change, pointer hover, no-buffer fallback and 1:1 display copy')

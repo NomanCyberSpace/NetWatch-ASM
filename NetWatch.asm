@@ -1,4 +1,4 @@
-// NetWatch-ASM 2.0 | Windows x64 | LLVM integrated assembler | Intel syntax
+// NetWatch-ASM 3.0 | Windows x64 | LLVM integrated assembler | Intel syntax
 // Build from Windows CMD with netwatch.cmd build (see README.md).
 // Direct build with Zig 0.13.0, on a single line:
 // zig cc -target x86_64-windows-gnu -nostdlib -Wl,--entry,start -Wl,--subsystem,console -s -x assembler NetWatch.asm -lkernel32 -luser32 -lgdi32 -liphlpapi -lcomdlg32 -lshell32 -o NetWatch.exe
@@ -679,7 +679,7 @@ pinTitle: .asciz "Gateway %s    /    Interface %s"
 pinInvalid: .asciz "Enter six hex pairs separated by colons or hyphens. Use a nonzero, unicast address."
 pinNeeds: .asciz "Resume live monitoring with one visible default gateway to set a reference MAC."
 pinFailed: .asciz "Could not open the gateway verification dialog."
-pinInfo: .asciz "The starred gateway uses your reference MAC until reset or exit."
+pinInfo: .asciz "The starred gateway uses your reference until reset or exit."
 pinRole: .asciz "Gateway *"
 pinEvent: .asciz "Reference set"
 .bss
@@ -1050,7 +1050,7 @@ cmdJson:  .short 'j','s','o','n',0
 cmdReplayJson: .short 'd','e','m','o','-','j','s','o','n',0
 cmdCheck: .short 'c','h','e','c','k',0
 cliHelp:
-.ascii "NetWatch-ASM 2.0  |  IPv4 neighbor monitor  |  Windows x64\r\n\r\n"
+.ascii "NetWatch-ASM 3.0  |  IPv4 neighbor monitor  |  Windows x64\r\n\r\n"
 .ascii "  netwatch gui             Open the dashboard (default)\r\n"
 .ascii "  netwatch demo            Play five offline snapshots in CMD\r\n"
 .ascii "  netwatch test            Run the detector checks offline\r\n"
@@ -1496,25 +1496,32 @@ json_snapshot:
 // COLORREF values are BGR. Buffered drawing avoids a flash on timer ticks.
 .equ WIDTH, 1040
 .equ HEIGHT,640
-.equ NAVY,  0x26160b
-.equ NAV2,  0x4a3423
-.equ MINT,  0xbde456
-.equ PAPER, 0x1f1209
-.equ PANEL, 0x362213
-.equ INK,   0xfff4ed
-.equ MUTED, 0xcdb6a1
-.equ LINE,  0x543c29
-.equ FAINT, 0x412b19
-.equ TEAL,  0xcbe85b
-.equ GREEN, 0xbce45c
-.equ ICE,   0x3e3d12
-.equ AMBER, 0x80d1ff
-.equ GOLD,  0x253848
-.equ RED,   0x9589ff
-.equ ROSE,  0x3d2c51
-.equ BLUE,  0xffbc8c
-.equ SKY,   0x673f20
-.equ SUBT,  0xcbb29d
+.equ NAVY, 0
+.equ NAV2, 1
+.equ MINT, 2
+.equ PAPER, 3
+.equ PANEL, 4
+.equ INK, 5
+.equ MUTED, 6
+.equ LINE, 7
+.equ FAINT, 8
+.equ TEAL, 9
+.equ GREEN, 10
+.equ ICE, 11
+.equ AMBER, 12
+.equ GOLD, 13
+.equ RED, 14
+.equ ROSE, 15
+.equ BLUE, 16
+.equ SKY, 17
+.equ SUBT, 18
+.equ WHITE, 19
+.equ PRIMARY, 20
+.equ HOVER, 21
+.equ EDGE, 22
+.equ CHIP, 23
+.equ ZEBRA, 24
+.equ MIST, 25
 .equ NORMAL,0
 .equ BOLD,  8
 .equ SMALL, 16
@@ -1524,11 +1531,19 @@ json_snapshot:
 .equ METRIC,48
 .equ PER_PAGE,6
 .section .rdata,"dr"
+// Colors are resolved before calling GDI. A single paint uses one theme.
+.balign 4
+dayPalette:
+    .long 0x371d10,0x583724,0xd5ed75,0xfaf3ef,0xffffff,0x3c2210,0x745b47,0xefe3da,0xfcf6f2,0x515e05,0x576900,0xeef7dd,0x004390,0xcef0ff,0x381ab0,0xebe5ff,0xd44e24,0xffede5,0xf3d5c3,0xffffff,0xd95627,0xfff3ea,0xf1e1d7,0xfcf7f4,0xfefaf8,0xf4d0ba
+nightPalette:
+    .long 0x2a150c,0x583724,0xd5ed75,0x21110a,0x351f13,0xfff8f4,0xe3c9b7,0x5d402d,0x4b2f1e,0xd0ed64,0xcbf072,0x3b3f10,0x8cd4ff,0x1e3347,0xa091ff,0x352250,0xffbe9f,0x6c3d26,0xf3d5c3,0xffffff,0xe45e31,0x603c24,0x5a3b28,0x4d311f,0x3f2617,0x906c53
+themeDark: .asciz "Dark mode"
+themeLight: .asciz "Light mode"
 fontName: .asciz "Segoe UI"
 monoName: .asciz "Consolas"
 brand: .asciz "NetWatch"
 tag: .asciz "ASM"
-subtitle: .asciz "ARP / MITM monitor     v2.0"
+subtitle: .asciz "ARP / MITM monitor     v3.0"
 liveTab: .asciz "Live monitor"
 demoTab: .asciz "Guided demo"
 helpTab: .asciz "?"
@@ -1542,25 +1557,25 @@ sCritical: .asciz "Possible ARP spoofing"
 sBad: .asciz "ARP snapshot unavailable"
 sGwMiss: .asciz "Gateway not observed"
 sPartial: .asciz "Limited coverage"
-dFine: .asciz "First-seen baseline. Confirm the gateway MAC with your network administrator."
+dFine: .asciz "First-seen baseline. Verify the gateway MAC with your admin."
 dNone: .asciz "Use the network normally to populate the local IPv4 cache."
-dWarn: .asciz "Check for DHCP changes, proxy ARP or legitimate device replacement."
-dCritical: .asciz "A gateway MAC changed. Verify it independently before trusting this network."
-dBad: .asciz "Windows error %u. Any rows shown are from the last successful read."
+dWarn: .asciz "Check for DHCP changes, proxy ARP or replaced hardware."
+dCritical: .asciz "Gateway MAC changed. Confirm the new MAC with your admin."
+dBad: .asciz "Windows error %u. Showing the last available snapshot."
 dMiss: .asciz "No default next hop in the cache. Peer checks still apply."
 dLimit: .asciz "Baseline limit reached. Some observations were skipped."
 dRoute: .asciz "Routing table error %u. Gateway classification is unavailable."
 mActive: .asciz "ENTRIES"
 mGws: .asciz "GATEWAYS"
 mAlerts: .asciz "FLAGGED"
-trendLabel: .asciz "FLAGS   /   32 SCANS"
+trendLabel: .asciz "LAST 32 SCANS"
 tabNow: .asciz "ARP table"
 tabLog: .asciz "Event history"
 tabSave: .asciz "Export CSV"
 colIP: .asciz "IPv4 ADDRESS"
 colRole: .asciz "ROLE"
 colTime: .asciz "LOCAL TIME"
-colIf: .asciz "IF INDEX"
+colIf: .asciz "IF ID"
 colBase: .asciz "BASELINE MAC"
 colMac: .asciz "OBSERVED MAC"
 colState: .asciz "STATUS"
@@ -1570,8 +1585,8 @@ noRows: .asciz "No eligible IPv4 neighbors in this snapshot."
 prevLabel: .asciz "<"
 nextLabel: .asciz ">"
 pageFmt: .asciz "%u / %u"
-scansFmt: .asciz "%u rows    /    %u scans    /    Last scan %02u:%02u:%02u    /    Select a row for evidence"
-logFmt: .asciz "%u events    /    Newest first    /    Retains the latest 512 events"
+scansFmt: .asciz "Rows %u    /    Scans %u    /    Last scan %02u:%02u:%02u    /    Select a row for evidence"
+logFmt: .asciz "Events %u    /    Newest first    /    Retains the latest 512 events"
 startLabel: .asciz "Resume live"
 pauseLabel: .asciz "Pause live"
 resetLabel: .asciz "Reset baseline"
@@ -1580,7 +1595,7 @@ advanceLabel: .asciz "Next step  >"
 againLabel: .asciz "Replay"
 bottomLive: .asciz "Automatic refresh every 2 seconds"
 bottomPaused: .asciz "Monitoring paused"
-bottomNote: .asciz "Click any row for evidence.   F1   Help       F9   Detector tests"
+bottomNote: .asciz "Click a row for details.     T   Theme      F1   Help      F9   Self-test"
 bottomDemo: .asciz "Click a row for details. Demo uses simulated data and suspends live sampling."
 stepOne: .asciz "1 / 5     Learn the first MAC for each IPv4 address"
 stepTwo: .asciz "2 / 5     The gateway moves to an unfamiliar MAC"
@@ -1604,8 +1619,13 @@ hitboxes:
     .long 856,570,158,46
     .long 692,570,152,46
     .long 705,222,155,34
+    .long 568,17,116,38
 .bss
 .p2align 3
+palette: .quad 0
+hotRow: .long 0
+tracking: .long 0
+trackRec: .zero 24
 fonts: .zero 56
 canvas: .quad 0
 rect: .zero 16
@@ -1616,7 +1636,10 @@ hotID: .long 0
 .text
 
 .macro font slot, size, weight, name
-    mov ecx, -\size
+    imul ecx,[rip+textScale],\size
+    add ecx,512
+    shr ecx,10
+    neg ecx
     xor edx, edx
     xor r8d, r8d
     xor r9d, r9d
@@ -1638,11 +1661,11 @@ make_fonts:
     enter_fn
     font NORMAL,15,400,fontName
     font BOLD,15,600,fontName
-    font SMALL,12,700,fontName
-    font LARGE,25,700,fontName
-    font MONO,15,400,monoName
+    font SMALL,13,600,fontName
+    font LARGE,26,700,fontName
+    font MONO,17,400,monoName
     font BRAND,24,700,fontName
-    font METRIC,29,600,fontName
+    font METRIC,32,700,fontName
     leave_fn
 
 // R14D is a row offset. The drawing macros preserve all nonvolatiles.
@@ -1655,14 +1678,39 @@ make_fonts:
     arg 6, \radius
     call draw_box
 .endm
+// Snap both edges independently to the nearest physical pixel.
+// Use the same mapping for every text rectangle and background primitive.
+.macro physical reg,extent,logical
+    mov eax,\reg
+    imul eax,dword ptr [rip+\extent]
+    add eax,(\logical/2)
+    xor edx,edx
+    mov ecx,\logical
+    div ecx
+    mov \reg,eax
+.endm
 draw_box:
     enter_fn
     mov ebx, ecx
     mov esi, edx
     lea edi, [rcx+r8]
     lea r12d, [rdx+r9]
+    physical ebx,viewW,WIDTH
+    physical edi,viewW,WIDTH
+    physical esi,viewH,HEIGHT
+    physical r12d,viewH,HEIGHT
+    cmp edi,ebx
+    ja .box_w
+    lea edi,[rbx+1]
+.box_w:
+    cmp r12d,esi
+    ja .box_h
+    lea r12d,[rsi+1]
+.box_h:
     mov rcx, [rip+canvas]
     mov edx, [rsp+256]
+    mov rax,[rip+palette]
+    mov edx,[rax+rdx*4]
     call SetDCBrushColor
     mov rcx, [rip+canvas]
     mov edx, ebx
@@ -1670,6 +1718,9 @@ draw_box:
     mov r9d, edi
     arg 5, r12
     mov eax, [rsp+264]
+    imul eax,[rip+textScale]
+    add eax,512
+    shr eax,10
     test eax, eax
     jz .square
     arg 6, rax
@@ -1706,8 +1757,21 @@ draw_text:
     mov rcx, [rip+canvas]
     call SelectObject
     mov rcx, [rip+canvas]
-    mov edx, esi
+    mov rax,[rip+palette]
+    mov edx,[rax+rsi*4]
     call SetTextColor
+    mov r8d,[rip+rect]
+    physical r8d,viewW,WIDTH
+    mov [rip+rect],r8d
+    mov r8d,[rip+rect+8]
+    physical r8d,viewW,WIDTH
+    mov [rip+rect+8],r8d
+    mov r8d,[rip+rect+4]
+    physical r8d,viewH,HEIGHT
+    mov [rip+rect+4],r8d
+    mov r8d,[rip+rect+12]
+    physical r8d,viewH,HEIGHT
+    mov [rip+rect+12],r8d
     mov rcx, [rip+canvas]
     mov rdx, rbx
     mov r8d, -1
@@ -1749,6 +1813,12 @@ calculate_pages:
 
 dashboard:
     enter_fn
+    addr rax,dayPalette
+    cmp dword ptr [rip+night],0
+    je .palette_ready
+    addr rax,nightPalette
+.palette_ready:
+    mov [rip+palette],rax
     xor r14d, r14d
     mov rcx, [rip+canvas]
     mov edx, 1
@@ -1770,31 +1840,45 @@ dashboard:
     box 43,23,5,27,NAVY,4
     box 51,28,5,17,NAVY,4
     box 59,33,3,7,NAVY,2
-    txt 81,12,117,46,brand,BRAND,INK
+    txt 81,12,117,46,brand,BRAND,WHITE
     txt 201,17,43,38,tag,BOLD,MINT
     box 253,23,1,26,NAV2
-    txt 273,15,395,42,subtitle,NORMAL,SUBT
+    txt 273,15,286,42,subtitle,NORMAL,SUBT
+    box 568,17,116,38,NAV2,12
+    addr r13,themeDark
+    cmp dword ptr [rip+night],0
+    je .theme_label
+    addr r13,themeLight
+.theme_label:
+    txt 568,17,116,38,ptrstr,BOLD,WHITE,1
     box 700,14,267,44,NAV2,16
     cmp dword ptr [rip+is_demo],0
     jne .demo_top
     box 703,17,126,38,MINT,12
     txt 703,17,126,38,liveTab,BOLD,NAVY,1
-    txt 832,17,132,38,demoTab,BOLD,INK,1
+    txt 832,17,132,38,demoTab,BOLD,WHITE,1
     jmp .top_done
 .demo_top:
     box 832,17,132,38,MINT,12
-    txt 703,17,126,38,liveTab,BOLD,INK,1
+    txt 703,17,126,38,liveTab,BOLD,WHITE,1
     txt 832,17,132,38,demoTab,BOLD,NAVY,1
 .top_done:
     box 977,17,38,38,NAV2,14
-    txt 977,17,38,38,helpTab,BOLD,INK,1
-    box 26,90,988,108,PANEL,18
-    box 631,110,1,68,LINE
-    box 758,110,1,68,LINE
-    box 881,110,1,68,LINE
+    txt 977,17,38,38,helpTab,BOLD,WHITE,1
+    // Summary cards. Separate the health statement from the three counts.
+    box 26,90,599,108,EDGE,22
+    box 27,91,597,106,PANEL,21
+    box 638,90,113,108,EDGE,22
+    box 639,91,111,106,PANEL,21
+    box 763,90,113,108,EDGE,22
+    box 764,91,111,106,PANEL,21
+    box 888,90,126,108,EDGE,22
+    box 889,91,124,106,PANEL,21
+    box 676,177,37,4,BLUE,4
+    box 801,177,37,4,TEAL,4
     txt 633,105,123,21,mActive,SMALL,MUTED,1
     txt 758,105,123,21,mGws,SMALL,MUTED,1
-    txt 882,105,123,21,mAlerts,SMALL,MUTED,1
+    txt 889,105,123,21,mAlerts,SMALL,MUTED,1
     number 633,ACTIVE,INK
     number 758,GATEWAYS,INK
     mov ebx, GREEN
@@ -1802,7 +1886,9 @@ dashboard:
     je .no_flags
     mov ebx, RED
 .no_flags:
-    number 882,ALERTS,ebx
+    mov eax,ebx
+    box 932,177,37,4,rax,4
+    number 889,ALERTS,ebx
     addr r13, liveHeading
     cmp dword ptr [rip+paused], 0
     je .live_header
@@ -1864,34 +1950,36 @@ dashboard:
     addr rsi, pinInfo
 .status_done:
     mov eax, ebx
-    box 35,108,5,72,rax,5
+    box 35,109,5,70,rax,5
     mov r13, rdi
     txt 50,120,562,38,ptrstr,LARGE,ebx
     mov r13, rsi
     txt 50,158,569,26,ptrstr,NORMAL,MUTED
 
     call calculate_pages
-    box 26,212,988,334,PANEL,18
-    txt 308,222,140,34,trendLabel,SMALL,MUTED
+    box 26,212,988,334,EDGE,22
+    box 27,213,986,332,PANEL,21
+    txt 316,222,132,34,trendLabel,SMALL,MUTED
     call trend_chart
     cmp dword ptr [rip+log_view], 0
     jne .log_tab
-    box 40,222,104,34,ICE,10
-    txt 40,222,104,34,tabNow,BOLD,TEAL,1
+    box 40,222,104,34,SKY,12
+    txt 40,222,104,34,tabNow,BOLD,BLUE,1
     txt 150,222,135,34,tabLog,BOLD,MUTED,1
     jmp .show_cols
 .log_tab:
-    box 150,222,135,34,ICE,10
+    box 150,222,135,34,SKY,12
     txt 40,222,104,34,tabNow,BOLD,MUTED,1
-    txt 150,222,135,34,tabLog,BOLD,TEAL,1
+    txt 150,222,135,34,tabLog,BOLD,BLUE,1
 .show_cols:
     cmp dword ptr [rip+is_demo],0
     jne .omit_pin
-    box 705,222,155,34,NAV2,10
+    box 705,222,155,34,EDGE,12
+    box 706,223,153,32,CHIP,11
     txt 705,222,155,34,pinBtn,BOLD,INK,1
 .omit_pin:
-    box 874,222,126,34,NAV2,10
-    txt 874,222,126,34,tabSave,BOLD,INK,1
+    box 874,222,126,34,PRIMARY,12
+    txt 874,222,126,34,tabSave,BOLD,WHITE,1
     box 27,265,986,32,FAINT
     txt 48,265,140,32,colIP,SMALL,MUTED
     txt 199,265,77,32,colIf,SMALL,MUTED
@@ -1901,12 +1989,12 @@ dashboard:
     test esi, esi
     jnz .log_headers
     txt 275,265,98,32,colRole,SMALL,MUTED
-    txt 814,265,170,32,colState,SMALL,MUTED
+    txt 802,265,178,32,colState,SMALL,MUTED,1
     addr r13, noRows
     jmp .data
 .log_headers:
     txt 275,265,98,32,colTime,SMALL,MUTED
-    txt 814,265,170,32,colEvent,SMALL,MUTED
+    txt 802,265,178,32,colEvent,SMALL,MUTED,1
     addr r13, noLog
 .data:
     cmp dword ptr [rip+total], 0
@@ -1924,7 +2012,29 @@ dashboard:
     call lookup
     mov rbx, rax
     call format_row
-    box 45,330,950,1,LINE
+    // Highlight the row under the pointer and keep a colored severity key.
+    mov eax,r14d
+    xor edx,edx
+    mov ecx,34
+    div ecx
+    inc eax
+    cmp eax,[rip+hotRow]
+    je .highlight_row
+    test eax,1
+    jnz .severity_strip
+    box 27,297,986,34,ZEBRA
+    jmp .severity_strip
+.highlight_row:
+    box 27,297,986,34,HOVER
+.severity_strip:
+    movzx ecx,byte ptr [rbx+STATE]
+    test ecx,ecx
+    jz .no_strip
+    addr rax,stateColor
+    mov eax,[rax+rcx*4]
+    box 32,302,4,23,rax,3
+.no_strip:
+    box 44,330,952,1,LINE
     txt 48,297,145,33,ipText,MONO
     txt 199,297,73,33,ifText,MONO,MUTED
     test esi, esi
@@ -1955,7 +2065,7 @@ dashboard:
     txt 591,297,205,33,macText,MONO,r13d
     addr rax, stateBg
     mov eax, [rax+rdi*4]
-    box 802,301,178,25,rax,10
+    box 802,301,178,25,rax,18
     addr rax, labels
     mov r13, [rax+rdi*8]
     addr rax, stateColor
@@ -1990,24 +2100,27 @@ dashboard:
     mov r9d, [rip+pages]
     call wsprintfA
     txt 869,507,94,28,tmpText,BOLD,MUTED,1
-    box 832,507,36,28,PAPER,8
-    box 964,507,36,28,PAPER,8
-    txt 832,507,36,28,prevLabel,BOLD,INK,1
-    txt 964,507,36,28,nextLabel,BOLD,INK,1
-    box 692,570,152,46,NAV2,12
-    box 856,570,158,46,MINT,12
+    box 832,507,36,28,SKY,10
+    box 964,507,36,28,SKY,10
+    txt 832,507,36,28,prevLabel,BOLD,BLUE,1
+    txt 964,507,36,28,nextLabel,BOLD,BLUE,1
+    box 692,570,152,46,EDGE,16
+    box 693,571,150,44,PANEL,15
+    box 856,570,158,46,PRIMARY,16
     cmp dword ptr [rip+is_demo],0
     jne .demo_footer
     txt 692,570,152,46,resetLabel,BOLD,INK,1
     txt 28,592,660,26,bottomNote,NORMAL,MUTED
     cmp dword ptr [rip+paused],0
     jne .paused_footer
-    txt 28,565,660,28,bottomLive
-    txt 856,570,158,46,pauseLabel,BOLD,NAVY,1
+    box 27,573,11,11,GREEN,11
+    txt 47,565,635,28,bottomLive
+    txt 856,570,158,46,pauseLabel,BOLD,WHITE,1
     jmp .focused
 .paused_footer:
-    txt 28,565,660,28,bottomPaused,BOLD,AMBER
-    txt 856,570,158,46,startLabel,BOLD,NAVY,1
+    box 27,573,11,11,AMBER,11
+    txt 47,565,635,28,bottomPaused,BOLD,AMBER
+    txt 856,570,158,46,startLabel,BOLD,WHITE,1
     jmp .focused
 .demo_footer:
     addr rax, steps
@@ -2021,7 +2134,7 @@ dashboard:
     jne .step_label
     addr r13, againLabel
 .step_label:
-    txt 856,570,158,46,ptrstr,BOLD,NAVY,1
+    txt 856,570,158,46,ptrstr,BOLD,WHITE,1
 .focused:
     mov eax, [rip+focusID]
     test eax, eax
@@ -2039,7 +2152,7 @@ dashboard:
     add edx, [rbx+12]
     mov r8d, [rbx+8]
     mov r9d, 3
-    arg 5, 0xca9340
+    arg 5, BLUE
     arg 6, 0
     call draw_box
 .draw_done:
@@ -2142,7 +2255,7 @@ trend_chart:
     xor ebx,ebx
 .bar:
     mov r9d,3
-    mov r12d,LINE
+    mov r12d,MIST
     cmp ebx,esi
     jb .draw_bar
     mov eax,[r15+SCANS]
@@ -2177,7 +2290,7 @@ trend_chart:
 
 // ===== 10   Window, keyboard and mouse dispatch ======================
 
-.equ STYLE, 0xca0000                  // caption, system menu, minimize
+.equ STYLE, 0xcf0000                  // WS_OVERLAPPEDWINDOW, including resize + maximize
 .section .rdata,"dr"
 className: .asciz "NetWatchASMWindow"
 title: .asciz "NetWatch-ASM  |  ARP Spoofing and MITM Detection"
@@ -2192,7 +2305,7 @@ helpText:
 .ascii "Export before a reset or exit to keep the current session.\r\n\r\n"
 .ascii "Click any row to inspect evidence. Bars show flagged counts, capped at four.\r\nL / D     Live or guided demo\r\n1 / 2     ARP table or event history\r\n"
 .ascii "Space   Pause, resume or advance the demo\r\nLeft / Right   Change page\r\n"
-.ascii "V   Verify gateway       E   Export CSV       R   Reset or restart\r\nTab then Enter   Select and activate a control\r\n"
+.ascii "V   Verify gateway       E   Export CSV       R   Reset or restart\r\nT   Light / dark theme     Maximize for larger text\r\nTab then Enter   Select and activate a control\r\n"
 .asciz "F1   Help        F9   Detector self-test"
 confirmText:
 .ascii "Reset the live baseline and clear its history?\r\n\r\n"
@@ -2213,9 +2326,26 @@ workH: .long 0
 viewW: .long 0
 viewH: .long 0
 busy: .long 0
+windowDpi: .long 0
+textScale: .long 0
+night: .long 0
+borderW: .long 0
+borderH: .long 0
+clientArea: .zero 16
 .text
 gui_start:
     enter_fn
+    // Request per-monitor V2 before registering the first window. The thread
+    // call also covers a host that set process awareness before entry.
+    mov rcx, -4
+    call SetProcessDpiAwarenessContext
+    test eax,eax
+    jnz .dpi_ready
+    mov rcx, -4
+    call SetThreadDpiAwarenessContext
+.dpi_ready:
+    call GetDpiForSystem
+    mov [rip+windowDpi],eax
     xor ecx, ecx
     call GetModuleHandleA
     mov [rip+instance], rax
@@ -2238,7 +2368,6 @@ gui_start:
     call RegisterClassExA
     test ax, ax
     jz startup_failure
-    call make_fonts
     // Fit to the desktop work area even on displays with a large scale factor.
     mov ecx, 48
     xor edx, edx
@@ -2256,40 +2385,50 @@ gui_start:
     mov ecx, [rip+work+12]
     sub ecx, [rip+work+4]
     mov [rip+workH], ecx
-    mov ebx, WIDTH
-    mov esi, HEIGHT
-    sub eax, 32
-    sub ecx, 64
-    cmp eax, ebx
-    jge .fit_h
-    mov ebx, eax
-    imul eax, eax, HEIGHT
-    xor edx, edx
-    mov edi, WIDTH
-    div edi
-    mov esi, eax
-.fit_h:
-    cmp ecx, esi
-    jge .fit_done
-    mov esi, ecx
-    imul eax, ecx, WIDTH
-    xor edx, edx
-    mov edi, HEIGHT
-    div edi
-    mov ebx, eax
-.fit_done:
-    mov [rip+viewW], ebx
-    mov [rip+viewH], esi
-    mov [rip+rect+8], ebx
-    mov [rip+rect+12], esi
-    addr rcx, rect
-    mov edx, STYLE
-    xor r8d, r8d
-    call AdjustWindowRect
-    mov r8d, [rip+rect+8]
-    sub r8d, [rip+rect]
-    mov r9d, [rip+rect+12]
-    sub r9d, [rip+rect+4]
+    // rect starts at zero. Measure the frame at this monitor's DPI before
+    // choosing the largest client area that fits the available work area.
+    addr rcx,rect
+    mov edx,STYLE
+    xor r8d,r8d
+    xor r9d,r9d
+    mov eax,[rip+windowDpi]
+    arg 5,rax
+    call AdjustWindowRectExForDpi
+    mov eax,[rip+rect+8]
+    sub eax,[rip+rect]
+    mov [rip+borderW],eax
+    mov eax,[rip+rect+12]
+    sub eax,[rip+rect+4]
+    mov [rip+borderH],eax
+    imul eax,[rip+windowDpi],WIDTH
+    xor edx,edx
+    mov ecx,96
+    div ecx
+    mov ebx,eax
+    mov eax,[rip+workW]
+    sub eax,[rip+borderW]
+    sub eax,20
+    cmp ebx,eax
+    cmovg ebx,eax
+    mov eax,[rip+workH]
+    sub eax,[rip+borderH]
+    sub eax,16
+    imul eax,eax,WIDTH
+    xor edx,edx
+    mov ecx,HEIGHT
+    div ecx
+    cmp ebx,eax
+    cmovg ebx,eax
+    imul eax,ebx,HEIGHT
+    xor edx,edx
+    mov ecx,WIDTH
+    div ecx
+    mov [rip+viewW],ebx
+    mov [rip+viewH],eax
+    mov r8d,[rip+borderW]
+    add r8d,ebx
+    mov r9d,[rip+borderH]
+    add r9d,eax
     arg 7, r8
     arg 8, r9
     mov eax, [rip+workW]
@@ -2354,51 +2493,121 @@ startup_failure:
     mov ecx, 1
     call ExitProcess
 
+// All sizes below refer to physical client pixels. Font height uses the
+// smaller viewport ratio so glyphs keep their proportions in wide layouts.
+ensure_fonts:
+    enter_fn
+    imul eax,[rip+viewW],1024
+    mov ecx,WIDTH
+    xor edx,edx
+    div ecx
+    mov ebx,eax
+    imul eax,[rip+viewH],1024
+    mov ecx,HEIGHT
+    xor edx,edx
+    div ecx
+    cmp eax,ebx
+    cmova eax,ebx
+    cmp eax,[rip+textScale]
+    je .fonts_ok
+    mov [rip+textScale],eax
+    call free_fonts
+    call make_fonts
+.fonts_ok:
+    leave_fn
+free_fonts:
+    enter_fn
+    xor ebx,ebx
+    addr rdi,fonts
+.drop_font:
+    xor ecx,ecx
+    xchg [rdi+rbx*8],rcx
+    test rcx,rcx
+    jz .drop_next
+    call DeleteObject
+.drop_next:
+    inc ebx
+    cmp ebx,7
+    jb .drop_font
+    leave_fn
+
 paint:
     enter_fn
-    mov rcx, [rip+hwnd]
-    addr rdx, ps
+    mov rcx,[rip+hwnd]
+    addr rdx,ps
     call BeginPaint
-    mov rbx, rax
-    mov rcx, rbx
+    mov rbx,rax
+    test rax,rax
+    jz .end_paint
+    mov rcx,[rip+hwnd]
+    addr rdx,clientArea
+    call GetClientRect
+    test eax,eax
+    jz .end_paint
+    mov eax,[rip+clientArea+8]
+    mov edx,[rip+clientArea+12]
+    test eax,eax
+    jz .end_paint
+    test edx,edx
+    jz .end_paint
+    mov [rip+viewW],eax
+    mov [rip+viewH],edx
+    call ensure_fonts
+    mov rcx,rbx
     call CreateCompatibleDC
-    mov [rip+canvas], rax
-    mov rcx, rbx
-    mov edx, WIDTH
-    mov r8d, HEIGHT
+    mov [rip+canvas],rax
+    test rax,rax
+    jz .direct
+    mov rcx,rbx
+    mov edx,[rip+viewW]
+    mov r8d,[rip+viewH]
     call CreateCompatibleBitmap
-    mov rsi, rax
-    mov rcx, [rip+canvas]
-    mov rdx, rsi
+    mov rsi,rax
+    test rax,rax
+    jz .discard_dc
+    mov rcx,[rip+canvas]
+    mov rdx,rsi
     call SelectObject
-    mov rdi, rax
+    mov rdi,rax
+    test rdi,rdi
+    jz .discard_bitmap
     call dashboard
-    mov rcx, rbx
-    mov edx, 4
-    call SetStretchBltMode
-    mov rcx, rbx
-    xor edx, edx
-    xor r8d, r8d
-    mov r9d, [rip+viewW]
-    mov eax, [rip+viewH]
-    arg 5, rax
-    mov rax, [rip+canvas]
-    arg 6, rax
-    arg 7, 0
-    arg 8, 0
-    arg 9, WIDTH
-    arg 10, HEIGHT
-    arg 11, 0xcc0020
-    call StretchBlt
-    mov rcx, [rip+canvas]
-    mov rdx, rdi
+    // 1:1 transfer only. There is no bitmap resampling at any zoom level.
+    mov rcx,rbx
+    xor edx,edx
+    xor r8d,r8d
+    mov r9d,[rip+viewW]
+    mov eax,[rip+viewH]
+    arg 5,rax
+    mov rax,[rip+canvas]
+    arg 6,rax
+    arg 7,0
+    arg 8,0
+    arg 9,0xcc0020
+    call BitBlt
+    mov r12d,eax
+    mov rcx,[rip+canvas]
+    mov rdx,rdi
     call SelectObject
-    mov rcx, rsi
+    mov rcx,rsi
     call DeleteObject
-    mov rcx, [rip+canvas]
+    mov rcx,[rip+canvas]
     call DeleteDC
-    mov rcx, [rip+hwnd]
-    addr rdx, ps
+    test r12d,r12d
+    jnz .end_paint
+    jmp .direct
+.discard_bitmap:
+    mov rcx,rsi
+    call DeleteObject
+.discard_dc:
+    mov rcx,[rip+canvas]
+    call DeleteDC
+.direct:
+    mov [rip+canvas],rbx
+    call dashboard
+.end_paint:
+    mov rcx,[rip+hwnd]
+    addr rdx,ps
     call EndPaint
     leave_fn
 
@@ -2431,10 +2640,14 @@ hit_test:
     add rcx, 16
     cmp eax, 10
     jbe .hit
-    cmp eax, 11
-    jne .no_more
+    cmp eax,12
+    ja .no_more
+    je .hit
     cmp dword ptr [rip+is_demo],0
     je .hit
+    inc eax
+    add rcx,16
+    jmp .hit
 .no_more:
     xor eax, eax
 .hit_end:
@@ -2447,6 +2660,12 @@ window_proc:
     je .dispatch
     addr r15, demo
 .dispatch:
+    cmp edx, 0x02e0                // WM_DPICHANGED
+    je .dpi_change
+    cmp edx, 5                     // WM_SIZE
+    je .sized
+    cmp edx, 0x24                  // WM_GETMINMAXINFO
+    je .limits
     cmp edx, 2
     je .destroy
     cmp edx, 15
@@ -2457,12 +2676,51 @@ window_proc:
     je .timer
     cmp edx, 0x201
     je .click
+    cmp edx,0x2a3                 // WM_MOUSELEAVE
+    je .mouse_left
     cmp edx, 0x200
     je .move
     cmp edx, 0x100
     je .key
     call DefWindowProcA
     jmp .return
+// Default tracking limits still apply to maximization. Keep the minimum
+// small enough to fit a compact laptop screen at high monitor scaling.
+.limits:
+    mov dword ptr [r9+24],854
+    mov dword ptr [r9+28],542
+    jmp .handled
+.sized:
+    cmp r8d,1                      // SIZE_MINIMIZED
+    je .handled
+    movzx eax,r9w
+    shr r9d,16
+    test eax,eax
+    jz .handled
+    test r9d,r9d
+    jz .handled
+    mov [rip+viewW],eax
+    mov [rip+viewH],r9d
+    xor edx,edx
+    xor r8d,r8d
+    call InvalidateRect
+    jmp .handled
+.dpi_change:
+    movzx eax,r8w
+    mov [rip+windowDpi],eax
+    mov r10,r9
+    mov r8d,[r10]
+    mov r9d,[r10+4]
+    mov eax,[r10+8]
+    sub eax,r8d
+    arg 5,rax
+    mov eax,[r10+12]
+    sub eax,r9d
+    arg 6,rax
+    arg 7,0x14                     // SWP_NOZORDER | SWP_NOACTIVATE
+    xor edx,edx
+    call SetWindowPos
+    jmp .handled
 .paint_now:
     call paint
     jmp .handled
@@ -2489,11 +2747,60 @@ window_proc:
     mov ecx, 48
     call MessageBeep
     jmp .refresh
+.mouse_left:
+    mov dword ptr [rip+tracking],0
+    mov dword ptr [rip+hotID],0
+    mov dword ptr [rip+hotRow],0
+    jmp .refresh
 .move:
+    mov rbx,r9
+    cmp dword ptr [rip+tracking],0
+    jne .already_tracking
+    mov dword ptr [rip+trackRec],24
+    mov dword ptr [rip+trackRec+4],2
+    mov [rip+trackRec+8],rcx
+    addr rcx,trackRec
+    call TrackMouseEvent
+    mov [rip+tracking],eax
+.already_tracking:
+    mov r9,rbx
     call hit_test
-    cmp eax, [rip+hotID]
+    mov ebx,eax
+    xor esi,esi
+    test eax,eax
+    jnz .hover_ready
+    sub r8d,40
+    cmp r8d,960
+    jae .hover_ready
+    mov eax,r9d
+    sub eax,297
+    cmp eax,PER_PAGE*34
+    jae .hover_ready
+    xor edx,edx
+    mov ecx,34
+    div ecx
+    imul edx,[rip+page],PER_PAGE
+    add edx,eax
+    cmp edx,[rip+total]
+    jae .hover_ready
+    lea esi,[rax+1]
+.hover_ready:
+    mov eax,ebx
+    or eax,esi
+    jz .hover_compare
+    xor ecx,ecx
+    mov edx,32649                  // IDC_HAND
+    call LoadCursorA
+    mov rcx,rax
+    call SetCursor
+.hover_compare:
+    cmp ebx,[rip+hotID]
+    jne .hover_update
+    cmp esi,[rip+hotRow]
     je .handled
-    mov [rip+hotID], eax
+.hover_update:
+    mov [rip+hotID],ebx
+    mov [rip+hotRow],esi
     jmp .refresh
 .click:
     call hit_test
@@ -2535,6 +2842,8 @@ window_proc:
     je .help
     cmp r8d, 120
     je .test
+    cmp r8d, 'T'
+    je .toggle_theme
     cmp r8d, 'L'
     je .live
     cmp r8d, 'D'
@@ -2558,9 +2867,12 @@ window_proc:
     jmp .handled
 .tab:
     inc dword ptr [rip+focusID]
-    mov eax, 11
-    sub eax, [rip+is_demo]
-    cmp [rip+focusID], eax
+    cmp dword ptr [rip+focusID],11
+    jne .tab_end
+    mov eax,[rip+is_demo]
+    add [rip+focusID],eax
+.tab_end:
+    cmp dword ptr [rip+focusID],12
     jbe .refresh
     mov dword ptr [rip+focusID], 1
     jmp .refresh
@@ -2587,8 +2899,14 @@ window_proc:
     je .advance_ui
     cmp eax, 10
     je .reset
-    cmp eax, 11
+    cmp eax,12
+    je .toggle_theme
+    cmp eax,11
     jne .handled
+    jmp .verify
+.toggle_theme:
+    xor dword ptr [rip+night],1
+    jmp .refresh
 .verify:
     cmp dword ptr [rip+is_demo],0
     jne .handled
@@ -2699,14 +3017,7 @@ window_proc:
 .destroy:
     mov edx, 1
     call KillTimer
-    xor ebx, ebx
-.delete_font:
-    addr rax, fonts
-    mov rcx, [rax+rbx*8]
-    call DeleteObject
-    inc ebx
-    cmp ebx, 7
-    jb .delete_font
+    call free_fonts
     xor ecx, ecx
     call PostQuitMessage
     jmp .handled

@@ -1,32 +1,40 @@
-# NetWatch-ASM
+# NetWatch-ASM 3.0
 
-**Windows x64 · Intel-syntax Assembly · ARP spoofing and MITM indicators**
+**Windows x64 · Assembly · ARP spoofing and MITM indicators**
 
-NetWatch checks the local IPv4 neighbor cache for changes in IP-to-MAC mappings. It identifies default gateways, compares observations with a baseline, and records changes and recoveries. Both the native Win32 dashboard and the command-line interface use the same Assembly detector.
+NetWatch watches the local IPv4 neighbor cache for changes to IP and MAC address pairs. Select a row to see what changed, compare it with a trusted gateway address, or replay a five-step classroom demo using simulated data. The Win32 dashboard and CMD interface share one [Assembly detector](NetWatch.asm).
 
-![Step 3 of the guided simulation with two flagged mappings](docs/demo.svg)
+[Quick start](#run-from-windows-cmd) · [Roman Urdu guide](docs/START-HERE.md) · [Classroom demo](#classroom-demonstration) · [How it works](#how-the-detector-works)
 
-*Guided demo, step 3. This preview renders the program's GDI drawing calls from an emulator. The gateway and another IP share a MAC.*
+![Light dashboard at step 3 showing a changed gateway and a shared MAC](docs/demo.svg)
+
+*Simulated step 3, rendered from the program's drawing calls. [View the dark theme](docs/dark.svg). Windows font rendering may differ.*
 
 ## Run from Windows CMD
 
-Use a current Windows 10 or 11 x64 machine. Open **Command Prompt** in the folder containing NetWatch.asm and netwatch.cmd. If you are cloning, substitute the GitHub repository owner's username for YOUR_USERNAME.
+Use Windows 11 x64 or Windows 10 x64 version 1703 or later. With Git installed, run these commands in a **new** working directory after the source is on GitHub.
 
 ~~~bat
-git clone https://github.com/YOUR_USERNAME/NetWatch-ASM.git
+git clone https://github.com/NomanCyberSpace/NetWatch-ASM.git
 cd NetWatch-ASM
 netwatch.cmd test
 netwatch.cmd gui
 ~~~
 
-The repository contains source only. The launcher builds locally. The first build uses Zig 0.13.0 from PATH if available. Otherwise it downloads the official Windows x64 compiler archive, verifies its SHA-256 against the pinned [Zig release index](https://ziglang.org/download/index.json) value and extracts it under .tools. This requires internet access, curl.exe, tar.exe and Windows PowerShell. The project makes no system-wide installations. Close the GUI before rebuilding.
+Already have the files? Open CMD in the directory containing `NetWatch.asm` and `netwatch.cmd` and run just the last two lines. Expect eight passing checks. Press **D** for the demo, **Space** twice for the example above and **T** to switch colors.
 
-If network access is restricted, put an approved Zig 0.13.0 installation on PATH. For an offline lab, complete the initial build before class. The application itself uses only Windows DLLs and needs neither Python nor packet capture software. You can also use the built program directly for repeat commands.
+### First build
 
-~~~bat
-build\NetWatch.exe demo
-build\NetWatch.exe watch
-~~~
+The repository contains source only. The launcher uses a local Zig 0.13.0 in `.tools` or a matching compiler on PATH. If neither is available, it downloads the Windows x64 archive, checks its SHA-256 against a pinned [release index](https://ziglang.org/download/index.json) value and extracts it under `.tools`. Automatic setup needs internet access, curl.exe, tar.exe and Windows PowerShell. Each clone has its own compiler folder. To share one installation, add the folder containing Zig 0.13.0 to PATH before running the launcher.
+
+Close the dashboard before rebuilding. The executable is generated locally in `build`. Once built, it runs with Windows DLLs alone. To run again without rebuilding, use `build\NetWatch.exe gui`.
+
+### Display and themes
+
+- **Light** uses navy headings, white panels and cobalt buttons. **Dark** uses deep blue panels and mint highlights. Click the theme button or press **T**. Each session starts in light mode.
+- **Maximize or resize** to adjust text size. The app requests per-monitor DPI awareness V2, responds to [WM_DPICHANGED](https://learn.microsoft.com/en-us/windows/win32/hidpi/wm-dpichanged) and redraws fonts and edges at the current client size. The final buffer copy is 1:1.
+- **Read the labels** alongside the colors. Green means a match, amber calls for review and red marks a gateway change. Hover over a row and click for details.
+- **Check sharpness on your device** by maximizing the window and moving it between monitors. Use your display's recommended resolution. If a high-DPI compatibility override forces system scaling on NetWatch.exe, clear the override and reopen the application.
 
 ## Commands
 
@@ -70,7 +78,7 @@ Exit codes are 0 for successful execution, 1 for a failed self-test or build, 2 
 
 The strip above the table shows the last 32 scans, newest at the right. Tiny green marks indicate zero flagged rows. Amber marks indicate one and red marks indicate two or more. Height is capped at four. Demo mode pauses live sampling and keeps its own baseline.
 
-**Keyboard** — L and D switch modes. 1 and 2 select the table or history. Space pauses or advances. Arrow keys change pages. V verifies the gateway, E exports, R resets, F1 opens help and F9 runs tests.
+**Keyboard** — T changes theme. L and D switch modes. 1 and 2 select the table or history. Space pauses or advances. Arrow keys change pages. V verifies the gateway, E exports, R resets, F1 opens help and F9 runs tests.
 
 ## How the detector works
 
@@ -85,6 +93,7 @@ The application, including the GUI, command parser, JSON writer and detector, is
 | .classify | Prioritize changed gateways, then changed peers, then shared MACs. |
 | record_event | Store transitions and later conflicting MACs in a 512-record circular history. |
 | replay / self_test | Pass synthetic data through the same detection code used by live mode. |
+| gui_start / paint / ensure_fonts | Set DPI awareness, size the draw buffer and rebuild fonts when the client scale changes. |
 | dashboard / inspect_row | Draw the interface and explain the selected snapshot or historical event. |
 | verify_gateway | Parse a reference supplied by the operator and recheck that the same gateway is still present. |
 
@@ -119,6 +128,8 @@ python -m pip install unicorn==2.1.4 pefile==2024.8.26
 python tests/check_pe.py
 ~~~
 
-Linux developers can cross-build with Zig 0.13.0 on PATH using sh build.sh. The included GitHub Actions workflow builds on a Windows runner and checks the offline detector and JSON when enabled. The development checks used emulation. Native execution of the batch launcher, Windows drawing and physical network behavior still need verification on Windows.
+Linux developers can cross-build with Zig 0.13.0 on PATH using sh build.sh. The included GitHub Actions workflow builds on a Windows runner and checks the offline detector and JSON when enabled.
+
+The v3 emulation checks cover 100%, 125%, 150%, 175%, 200% and 250% scaling. They check font sizes, pixel dimensions, 1:1 copies, theme switching, mouse hit testing, monitor changes and redraw fallback. They cannot evaluate physical screen sharpness or live network behavior on your computer.
 
 See [GitHub setup and viva notes](docs/START-HERE.md) for upload instructions in Roman Urdu. Microsoft documents the [IPv4 neighbor cache](https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-getipnettable) and [route table](https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-getipforwardtable).
