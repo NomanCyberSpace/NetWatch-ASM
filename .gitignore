@@ -1,0 +1,21 @@
+/.tools/
+/build/
+*.exe
+*.dll
+*.obj
+*.o
+*.pdb
+*.res
+*.lib
+*.ilk
+.zig-cache/
+zig-cache/
+__pycache__/
+.venv/
+*.pyc
+# Reports may contain personal network identifiers.
+*.csv
+*.json
+*.log
+*.pcap
+*.pcapng

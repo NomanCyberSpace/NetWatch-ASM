@@ -1,0 +1,26 @@
+name: Windows x64
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  assembly:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the source and run offline checks
+        shell: cmd
+        run: |
+          call netwatch.cmd test
+          if errorlevel 1 exit /b 1
+          build\NetWatch.exe demo
+          if errorlevel 1 exit /b 1
+          build\NetWatch.exe demo-json > build\demo.json
+          if errorlevel 1 exit /b 1
+      - name: Assert expected offline evidence
+        shell: pwsh
+        run: |
+          $snap = Get-Content -Raw build/demo.json | ConvertFrom-Json
+          if ($snap.mode -ne 'Demo' -or $snap.rows -ne 6 -or $snap.flagged -ne 2) { throw 'Unexpected demo counts' }
+          if ($snap.neighbors[0].status -ne 'Gateway changed') { throw 'Gateway was not first' }
+          if ($snap.neighbors[0].observed -ne $snap.neighbors[1].observed) { throw 'Shared MAC missing' }
